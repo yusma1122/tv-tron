@@ -610,6 +610,16 @@ defaults: function () { return { is_published: true, show_title: true }; },
     $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
     $('#userInfo').textContent = (r.data.display_name || user.email);
     buildNav(); route();
+    sb.rpc('license_status').then(function (x) {
+      var l = x.data; if (!l) return;
+      var box = $('#licenseBanner'); if (box) box.remove();
+      if (l.licensed && !l.expires_at) return;
+      var text = l.licensed
+        ? 'Masa percobaan berakhir pada ' + P.fmtDateTime(l.expires_at) + '.'
+        : (l.message || 'Masa percobaan berakhir.') + ' Perubahan data dinonaktifkan.';
+      var b = h('div', { id: 'licenseBanner', class: 'alert', text: text });
+      $('.content').insertBefore(b, $('.topbar').nextSibling);
+    });
     getSettings().then(applyBrand).catch(function () { /* logo bawaan */ });
   }
   $('#loginForm').addEventListener('submit', async function (e) {

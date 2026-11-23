@@ -84,25 +84,38 @@
       sb.from('schedules').select('*').eq('is_published', true).gte('event_date', y).order('event_date').order('start_time').limit(200),
       sb.from('announcements').select('*').eq('is_published', true).order('publish_at', { ascending: false }).limit(100),
       sb.from('events').select('*').eq('is_published', true).gte('event_date', y).order('event_date').order('start_time', { nullsFirst: true }).limit(100),
-      sb.from('media').select('*').eq('is_published', true).order('sort_order').limit(200)
+      sb.from('media').select('*').eq('is_published', true).order('sort_order').limit(200),
+      sb.rpc('license_status')
     ]), 20000).then(function (r) {
       r.forEach(function (x) { if (x.error) throw x.error; });
       return r.map(function (x) { return x.data; });
     });
   }
-  function refresh() {
+   function refresh() {
     return fetchAll().then(function (r) {
+      var lic = r[6];
+      if (lic && lic.licensed === false) {
+        state.locked = true; state.hasData = false; state.failing = false; state.lastUpdate = Date.now();
+        try { localStorage.removeItem(CACHE_KEY); } catch (e) { /* abaikan */ }
+        if (!state.lockShown) {
+          state.lockShown = true; started = true;
+          showStatic(messageSlide('Masa percobaan berakhir', lic.message || 'Hubungi pengembang untuk mengaktifkan.'));
+        }
+        return;
+      }
+      state.locked = false; state.lockShown = false;
       state.settings = Object.assign({}, DEFAULT_SETTINGS, r[0][0] || {});
       state.playlist = r[1];
       state.data = { schedules: r[2], announcements: r[3], events: r[4], media: r[5] };
       state.lastUpdate = Date.now(); state.failing = false; state.hasData = true;
+      if (!started || !current || current.s.noProgress && current.el.classList.contains('msg')) { started = true; advance(); }
       applySettings(); saveCache();
     }).catch(function (e) {
       console.warn('Gagal memuat data:', e && e.message);
       state.failing = true;
     }).then(function () {
       renderStatus();
-      if (!started && state.hasData) { started = true; advance(); }
+      if (!started && state.hasData && !state.locked) { started = true; advance(); }
       else if (!started && state.failing) showStatic(messageSlide('Tidak dapat terhubung ke server', 'Mencoba kembali secara otomatis…'));
       var wait = state.failing ? Math.min(state.settings.refresh_interval_seconds, 15) : state.settings.refresh_interval_seconds;
       setTimeout(refresh, wait * 1000);

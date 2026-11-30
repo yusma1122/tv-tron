@@ -51,10 +51,22 @@
     return new Date(a[0], a[1] - 1, a[2], t[0] || 0, t[1] || 0, t[2] || 0);
   };
   P.fmtTime = function (t) { return t ? String(t).slice(0, 5) : ''; };
+  P.DAYS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+  P.DAYS_SHORT = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+  P.MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  P.MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  P.fmtDateObj = function (d, o) {
+    var head = '', mid = [];
+    if (o.weekday) head = (o.weekday === 'long' ? P.DAYS : P.DAYS_SHORT)[d.getDay()] + (o.day || o.month || o.year ? ', ' : '');
+    if (o.day) mid.push(d.getDate());
+    if (o.month) mid.push((o.month === 'long' ? P.MONTHS : P.MONTHS_SHORT)[d.getMonth()]);
+    if (o.year) mid.push(d.getFullYear());
+    return head + mid.join(' ');
+  };
   P.fmtDate = function (s, opts) {
     if (!s) return '';
-    return P.dt(s).toLocaleDateString('id-ID', opts || { day: 'numeric', month: 'short', year: 'numeric' });
-  };
+    return P.fmtDateObj(P.dt(s), opts || { day: 'numeric', month: 'short', year: 'numeric' });
+};
   P.fmtDateTime = function (iso) {
     if (!iso) return '';
     return new Date(iso).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });

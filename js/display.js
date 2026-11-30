@@ -27,7 +27,7 @@
   function tick() {
     var n = new Date();
     $('#clock').textContent = P.pad(n.getHours()) + ':' + P.pad(n.getMinutes()) + ':' + P.pad(n.getSeconds());
-    $('#date').textContent = n.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    $('#date').textContent = P.fmtDateObj(n, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   }
   tick(); setInterval(tick, 1000);
 
@@ -49,8 +49,9 @@
     else if (state.lastUpdate) { cls += 'ok'; msg = 'Terhubung'; }
     else { msg = 'Menghubungkan…'; }
     conn.className = cls; txt.textContent = msg;
-    $('#lastUpdate').textContent = 'Pembaruan terakhir: ' + (state.lastUpdate
-      ? new Date(state.lastUpdate).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    var u = state.lastUpdate ? new Date(state.lastUpdate) : null;
+    $('#lastUpdate').textContent = 'Pembaruan terakhir: ' + (u
+      ? P.fmtDateObj(u, { day: 'numeric', month: 'short' }) + ' ' + P.pad(u.getHours()) + ':' + P.pad(u.getMinutes()) + ':' + P.pad(u.getSeconds())
       : '—');
   }
 
@@ -245,8 +246,8 @@
         var isTomorrow = e.event_date === P.todayStr(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
         var time = e.start_time ? P.fmtTime(e.start_time) + (e.end_time ? ' – ' + P.fmtTime(e.end_time) : '') : 'Sepanjang hari';
         f.body.append(h('div', { class: 'ev' + (isToday ? ' today' : '') + (isTomorrow ? ' tomorrow' : '') },
-          h('div', { class: 'date' }, h('small', { text: d.toLocaleDateString('id-ID', { weekday: 'short' }) }),
-            h('b', { text: String(d.getDate()) }), h('span', { text: d.toLocaleDateString('id-ID', { month: 'short' }) })),
+          h('div', { class: 'date' }, h('small', { text: P.DAYS_SHORT[d.getDay()] }),
+  h('b', { text: String(d.getDate()) }), h('span', { text: P.MONTHS_SHORT[d.getMonth()] })),
           h('div', null, h('div', { class: 't', text: e.title }), e.description ? h('div', { class: 'd', text: e.description }) : null),
           h('div', { class: 'side' },
             isTomorrow ? h('div', null, h('span', { class: 'ev-tag', text: 'BESOK' })) : null,

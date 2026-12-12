@@ -576,7 +576,8 @@ defaults: function () { return { is_published: true, show_title: true }; },
   /* ======================= Router & auth ======================= */
   var NAV = [
     ['dashboard', 'Dashboard', renderDashboard], ['schedules', 'Jadwal Kegiatan'], ['announcements', 'Pengumuman'],
-    ['events', 'Agenda Mendatang'], ['gallery', 'Dokumentasi'],['slideshow', 'Slideshow'], ['videos', 'Video'],
+    ['events', 'Agenda Mendatang'], ['gallery', 'Dokumentasi'],['slideshow', 'Slideshow'], 
+    //['videos', 'Video'],
     ['playlist', 'Pengaturan Tayangan', renderPlaylistSettings], ['app', 'Pengaturan Aplikasi', renderAppSettings]
   ];
   function buildNav() {

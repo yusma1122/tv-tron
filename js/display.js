@@ -419,32 +419,41 @@ function buildSlideshow(item, dur) {
   // requestWake();
 
 /* ---------- Keep-awake: media senyap berulang (cadangan Wake Lock, untuk webOS) ---------- */
-var KEEPAWAKE_SRC = 'assets/silent.mp4'; // ganti ke 'assets/silent.mp4' jika memakai video
-var keepEl = null;
-function startKeepAwake() {
-  if (!keepEl) {
-    var isVideo = /\.(mp4|webm)$/i.test(KEEPAWAKE_SRC);
-    keepEl = document.createElement(isVideo ? 'video' : 'audio');
-    keepEl.src = KEEPAWAKE_SRC;
-    keepEl.loop = true;
-    keepEl.setAttribute('playsinline', '');
-    keepEl.setAttribute('aria-hidden', 'true');
-    if (isVideo) {
-      keepEl.muted = false;
-      keepEl.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;opacity:.02;pointer-events:none;z-index:9999;object-fit:cover';
+  var KEEPAWAKE_SRC = 'assets/silent.mp4'; // ganti ke 'assets/silent.mp4' jika memakai video
+  var keepEl = null;
+  function startKeepAwake() {
+    if (!keepEl) {
+      var isVideo = /\.(mp4|webm)$/i.test(KEEPAWAKE_SRC);
+      keepEl = document.createElement(isVideo ? 'video' : 'audio');
+      keepEl.src = KEEPAWAKE_SRC;
+      keepEl.loop = true;
+      keepEl.setAttribute('playsinline', '');
+      keepEl.setAttribute('aria-hidden', 'true');
+      if (isVideo) {
+        keepEl.muted = false;
+        keepEl.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;opacity:.02;pointer-events:none;z-index:9999;object-fit:cover';
+      }
+      document.body.appendChild(keepEl);
     }
-    document.body.appendChild(keepEl);
-  }
-  if (keepEl.paused) {
-    var p = keepEl.play();
-    if (p && p.catch) p.catch(function () { /* menunggu klik berikutnya */ });
-  }
+    if (keepEl.paused) {
+      var p = keepEl.play();
+      if (p && p.catch) p.catch(function () { /* menunggu klik berikutnya */ });
+    }
 }
 ['click', 'keydown', 'touchstart'].forEach(function (ev) { document.addEventListener(ev, startKeepAwake); });
 document.addEventListener('fullscreenchange', startKeepAwake);
 document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') startKeepAwake(); });
 setInterval(startKeepAwake, 30000);
 startKeepAwake();
+
+/* Penanda debug sementara: hapus setelah tes */
+var dbg = document.createElement('div');
+dbg.style.cssText = 'position:fixed;left:6px;top:6px;z-index:10000;font:14px sans-serif;color:#fff;background:rgba(0,0,0,.6);padding:2px 8px;border-radius:6px';
+document.body.appendChild(dbg);
+setInterval(function () {
+  if (!keepEl) return;
+  dbg.textContent = (keepEl.src.indexOf('blob:') === 0 ? 'BLOB' : 'URL') + ' | ' + (keepEl.paused ? 'pause' : 'play') + ' | ' + keepEl.currentTime.toFixed(1) + 's | buf ' + (keepEl.buffered.length ? keepEl.buffered.end(keepEl.buffered.length - 1).toFixed(0) : 0) + 's';
+}, 1000);
 
   /* ---------- Mulai ---------- */
   function boot() {

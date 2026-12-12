@@ -420,25 +420,42 @@ function buildSlideshow(item, dur) {
 
 /* ---------- Keep-awake: media senyap berulang (cadangan Wake Lock, untuk webOS) ---------- */
   var KEEPAWAKE_SRC = 'assets/silent.mp4'; // ganti ke 'assets/silent.mp4' jika memakai video
-  var keepEl = null;
-  function startKeepAwake() {
-    if (!keepEl) {
-      var isVideo = /\.(mp4|webm)$/i.test(KEEPAWAKE_SRC);
-      keepEl = document.createElement(isVideo ? 'video' : 'audio');
-      keepEl.src = KEEPAWAKE_SRC;
-      keepEl.loop = true;
-      keepEl.setAttribute('playsinline', '');
-      keepEl.setAttribute('aria-hidden', 'true');
-      if (isVideo) {
-        keepEl.muted = false;
-        keepEl.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;opacity:.02;pointer-events:none;z-index:9999;object-fit:cover';
-      }
-      document.body.appendChild(keepEl);
-    }
-    if (keepEl.paused) {
-      var p = keepEl.play();
-      if (p && p.catch) p.catch(function () { /* menunggu klik berikutnya */ });
-    }
+  var keepEl = null, keepStatus = 'mulai';
+  function loadKeepBlob() {
+  try {
+    var x = new XMLHttpRequest();
+    x.open('GET', KEEPAWAKE_SRC, true);
+    x.responseType = 'blob';
+    x.onload = function () {
+      if (x.status === 200 && x.response) {
+        keepEl.src = URL.createObjectURL(x.response);
+        keepStatus = 'blob ok';
+        keepEl.play().catch(function () {});
+      } else keepStatus = 'xhr ' + x.status;
+    };
+    x.onerror = function () { keepStatus = 'xhr gagal'; };
+    x.send();
+  } catch (e) { keepStatus = 'err ' + e.message; }
+}
+
+function startKeepAwake() {
+  if (!keepEl) {
+    var v = document.createElement('video');
+    v.src = KEEPAWAKE_SRC;
+    v.loop = true;
+    v.muted = false;
+    v.preload = 'auto';
+    v.setAttribute('playsinline', '');
+    v.setAttribute('aria-hidden', 'true');
+    v.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;opacity:.02;pointer-events:none;z-index:9999;object-fit:cover';
+    document.body.appendChild(v);
+    keepEl = v;
+    loadKeepBlob();
+  }
+  if (keepEl.paused) {
+    var p = keepEl.play();
+    if (p && p.catch) p.catch(function () { /* menunggu klik berikutnya */ });
+  }
 }
 ['click', 'keydown', 'touchstart'].forEach(function (ev) { document.addEventListener(ev, startKeepAwake); });
 document.addEventListener('fullscreenchange', startKeepAwake);
@@ -452,7 +469,7 @@ dbg.style.cssText = 'position:fixed;left:6px;top:6px;z-index:10000;font:14px san
 document.body.appendChild(dbg);
 setInterval(function () {
   if (!keepEl) return;
-  dbg.textContent = (keepEl.src.indexOf('blob:') === 0 ? 'BLOB' : 'URL') + ' | ' + (keepEl.paused ? 'pause' : 'play') + ' | ' + keepEl.currentTime.toFixed(1) + 's | buf ' + (keepEl.buffered.length ? keepEl.buffered.end(keepEl.buffered.length - 1).toFixed(0) : 0) + 's';
+  dbg.textContent = (keepEl.src.indexOf('blob:') === 0 ? 'BLOB' : 'URL') + ' | ' + (keepEl.paused ? 'pause' : 'play') + ' | ' + keepEl.currentTime.toFixed(1) + 's | buf ' + (keepEl.buffered.length ? keepEl.buffered.end(keepEl.buffered.length - 1).toFixed(0) : 0) + 's | ' + keepStatus;
 }, 1000);
 
   /* ---------- Mulai ---------- */
